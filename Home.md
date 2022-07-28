@@ -1,12 +1,6 @@
 
 ## General Presentation  
 *RetroFunRVS* is a retrospective family-based burden test incorporating functional annotations. One critical feature of the method is to consider only affected members among families. See Mangnier & Bureau, 2022 for theoretical justification, statistical derivations, and power simulation results.  
-```{r, include = FALSE}
-knitr::opts_knit$set(root.dir = "C:\\Users\\loicm\\Documents\\recherche\\Github\\RetroFun-RVS\\data")
-
-```
-
-
 
 ## Input Data  
 *RetroFunRVS* works directly with .ped files. Basically, the six first columns of a .ped file are composed by pedigree information (family id, individual id, father and mother id, sex and status), followed by 2 x number of variants, where 1 corresponds to the reference allele while 2 is the alternative. In addition, *RetroFunRVS* needs sharing probabilities to compute score statistic and its variance, which can be obtained with *RVS* package (Sherman et al., 2019). An example .ped file can be found on Github and the corresponding sharing probabilities for each pedigree as well.
