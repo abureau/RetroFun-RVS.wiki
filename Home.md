@@ -8,7 +8,7 @@
 ## Core Functions  
 ### Import and Cleaning Data  
 
-The first step is to import data and proceed to some cleaning. In this version, we take unique combinations of variants across individuals, while homozyguous variants are converted into heterozyguous. However, other options are available for the correction parameter. If, cryptic relatedness or inbreeding are expected across families, **correction = none**, while **correction=remove** will drop all the variant with allele counts = 2. You can import your .ped file using **agg.genos.by.fam** function, only specifying the path.  
+The first step is to import data and proceed to some cleaning. In this version, we take unique combinations of variants across individuals, while homozyguous variants are converted into heterozyguous. However, other options are available for the correction parameter. If, cryptic relatedness or inbreeding are expected across families, **correction = none**, while **correction=remove** will drop all the variants with allele counts = 2. You can import your .ped file using **agg.genos.by.fam** function, only specifying the path.  
 
 The returned object is a list with the aggregated genotypes in each family and the corresponding index variants. These latters will be used to weight variants and incorporate functional annotations in the further steps. 
 
@@ -23,7 +23,7 @@ pedfile.clean
 ### Score Statistic
 
 #### Null Value 
-Since the data have been imported, we need to compute the score test statistic. To do so, we firstly need to have the genotype null value for each family. The function only takes a pedigree object, while carrier configurations and the corresponding probabilities will be computed internally (See Sherman et al., 2019 for technical details), and from now we are able to have the null value using **compute.null** function. Consistent with the previous function, cryptic relatedness or consanguinity can be assumed using the **distinguishHomo=TRUE** and **cryptic.relatedness=TRUE**parameters. However, careful attention has to be provided since for large pedigrees the function can be time consuming. The function provides internal validations for checking the presence of consanguinity.
+Since the data have been imported, we need to compute the score test statistic. To do so, we firstly need to have the genotype null value for each family. The function only takes a pedigree object, while carrier configurations and the corresponding probabilities will be computed internally (See Sherman et al., 2019 for technical details), and from now we are able to have the null value using **compute.null** function. Consistent with the previous function, cryptic relatedness or consanguinity can be assumed using the **distinguishHomo=TRUE** and **cryptic.relatedness=TRUE** parameters. However, careful attention has to be provided since for large pedigrees the function can be time consuming. The function provides internal validations for checking the presence of consanguinity.
 
 The object returned by the function is a data.frame with the family id, the expected value under the null, the corresponding variance and covariance.  
 
