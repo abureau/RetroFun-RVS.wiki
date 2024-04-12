@@ -8,7 +8,7 @@
 ## Core Functions  
 ### Import and Cleaning Data  
 
-The first step is to import data and proceed to some cleaning. In this version, we take unique combinations of variants across individuals, while homozyguous variants are converted into heterozyguous. You can import your .ped file using **agg.genos.by.fam** function, only specifying the path.  
+The first step is to import data and proceed to some cleaning. In this version, we take unique combinations of variants across individuals, while homozyguous variants are converted into heterozyguous. However, other options are available for the correction parameter. If, cryptic relatedness or inbreeding are expected across families, **correction = none**, while **correction=remove** will drop all the variant with allele counts = 2. You can import your .ped file using **agg.genos.by.fam** function, only specifying the path.  
 
 The returned object is a list with the aggregated genotypes in each family and the corresponding index variants. These latters will be used to weight variants and incorporate functional annotations in the further steps. 
 
@@ -23,18 +23,18 @@ pedfile.clean
 ### Score Statistic
 
 #### Null Value 
-Since the data have been imported, we need to compute the score test statistic. To do so, we firstly need to have the genotype null value for each family. Carrier configurations and the corresponding probabilities have been obtained (See Sherman et al., 2019 for technical details), and from now we are able to have the null value using **compute.null** function.  
+Since the data have been imported, we need to compute the score test statistic. To do so, we firstly need to have the genotype null value for each family. The function only takes a pedigree object, while carrier configurations and the corresponding probabilities will be computed internally (See Sherman et al., 2019 for technical details), and from now we are able to have the null value using **compute.null** function. Consistent with the previous function, cryptic relatedness or consanguinity can be assumed using the **distinguishHomo=TRUE** and **cryptic.relatedness=TRUE**parameters. However, careful attention has to be provided since for large pedigrees the function can be time consuming. The function provides internal validations for checking the presence of consanguinity.
 
 The object returned by the function is a data.frame with the family id, the expected value under the null, the corresponding variance and covariance.  
 
 ```{r}
-load("SPAPsimpleprob.RData")
-null = compute.null(forsim.N.list, forsim.pattern.prob.list)
+load("ped2021.RData")
+null = compute.null(ped2021)
 head(null)
 ```
 #### P-values 
 
-Since you have pre-processed your .ped file and obtained the expected null value, you can obtain your p-values using the  **RetroFun.RVS** function. Basically, the function returns individual p-values (e.g., for each functional annotation) and the ACAT-combined p-values (Liu et al., 2019) for a set of p-values within an arbitrary region. Fisher's method-combined p-values are also provided. 
+Since you have pre-processed your .ped file and obtained the expected null value, you can obtain your p-values using the  core **RetroFun.RVS** function. Basically, the function returns individual p-values (e.g., for each functional annotation) and the ACAT-combined p-values (Liu et al., 2019) for a set of p-values within an arbitrary region. Fisher's method-combined p-values are also provided but have to used if independent annotations are expected.
 
 In a similar vein as our paper, we randomly generated two functional annotations, corresponding to regions with functional impacts (e.g., Cis-Regulatory Hubs). It is worthy noting that correlation structure between variants can be specified using the **independence** parameter. 
 
@@ -69,27 +69,31 @@ RetroFun.RVS(null, pedfile.clean, Z.nonpred, diag(1, nrow=510,ncol=510), indepen
 
 #### Bootstrap procedure  
 
-Under certain circumstances (In the presence of small families, families with a few affected or functional annotations encompassing few variants), asymptotic derivation may lead to type-I error rate inflation. To address this limitation, a bootstrap procedure can provide a relevant alternative. 
+Under certain circumstances (In the presence of small families, families with a few affected or functional annotations encompassing few variants), asymptotic derivation may lead to type-I error rate inflation. To address this limitation, we provided a non-parametric bootstrap procedure to compute empirical p-values. The function **bootRetroFunRVS** generates bootstrap samples for a given set of variants and families. A particular attention has to be provided to the order of the two objects containing genotype configurations and sharing probabilities. 
 
 ```{r}
+load("SPAPsimpleprob.RData")
+
+n.unique.config.by.fam = sapply(forsim.N.list, unique)
 prob.sharing.by.famid = lapply(1:length(forsim.pattern.prob.list), function(x) tapply(forsim.pattern.prob.list[[x]], forsim.N.list[[x]], sum))
 
 names(prob.sharing.by.famid) = names(forsim.pattern.prob.list)
 
-resample.genos = resample.genos.by.fam(pedfile.clean, prob.sharing.by.famid)
+#First as suggested in the bootRetroFunRVS documentation n.unique.config.by.fam and prob.sharing.by.fam have to be in the same order
+n.unique.config.by.fam = lapply(n.unique.config.by.fam, function(fam) sort(fam))
 ```
 
 Finally, p-values can be obtained comparing bootstrap statistics with observed statistic for each functional annotation. Here we provide a example on one replicate. 
 
 ```{r}
 
+
 #Bootstrap burden statistic
-compute.Burden.by.Annot(null,resample.genos, Z, diag(1, nrow=510,ncol=510))
+resample.genos = bootRetroFunRVS(agg.genos.by.fam =  pedfile.clean ,n.unique.config.by.fam = n.unique.config.by.fam,Z_annot = Z,W = rep(1,510),prob.sharing.by.fam = prob.sharing.by.famid, nullval = null ,nrep = 1)
 
 #Observed burden statistic
-compute.Burden.by.Annot(null,pedfile.clean, Z, diag(1, nrow=510,ncol=510))
+compute.Burden.by.Annot(null,pedfile.clean, Z, diag(1, nrow=510,ncol=510))$B
 ```
-
 
 ## Contact
 
